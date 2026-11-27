@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>emux</title>
+  <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="../../node_modules/@xterm/addon-webgl/lib/addon-webgl.js"></script>
+</head>
+<body>
+  <header id="titlebar">
+    <span class="app-name">
+      <img class="app-icon" src="../../assets/icon.svg" alt="" width="16" height="16">
+      <span id="app-display-name">emux</span>
+    </span>
+    <span id="titlebar-context"></span>
+  </header>
+  <div id="app-body">
+    <aside id="sidebar">
+      <ul id="workspace-list"></ul>
+      <div id="sidebar-footer">
+        <button id="new-workspace" title="New tab">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="new-label">New</span>
+        </button>
+        <div id="claude-usage" hidden></div>
+        <div class="sidebar-tools">
+          <button class="tool-button" id="split-right" title="Split right (Ctrl+Shift+D)" aria-label="Split right">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>
+          </button>
+          <button class="tool-button" id="split-down" title="Split down (Ctrl+Shift+E)" aria-label="Split down">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/></svg>
+          </button>
+          <button class="tool-button" id="open-settings" title="Settings (Ctrl+,)" aria-label="Settings">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+          <button class="tool-button" id="toggle-sidebar" title="Collapse sidebar (Ctrl+Shift+B)" aria-label="Collapse sidebar">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+    <main id="workspaces"></main>
+  </div>
+  <dialog id="settings-dialog">
+    <form method="dialog">
+      <h2>Settings</h2>
+      <div class="setting">
+        <label class="setting-label" for="theme-select">Colour theme</label>
+        <select id="theme-select"></select>
+      </div>
+      <div class="setting">
+        <label class="setting-label" for="default-root">Default folder for new tabs</label>
+        <div class="path-row">
+          <input type="text" id="default-root" readonly placeholder="Not set: new tabs open in the current pane's folder">
+          <button type="button" id="browse-default-root">Browse…</button>
+          <button type="button" id="clear-default-root">Clear</button>
+        </div>
+        <p class="hint">A tab's own root folder, set from its right-click menu, decides where new panes in that tab open.</p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="undo-settings" hidden>Undo changes</button>
+        <button type="button" id="save-settings" class="primary" hidden>Save</button>
+        <button type="button" id="close-settings">Close</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog">
+    <form method="dialog">
+      <p id="confirm-message"></p>
+      <div class="dialog-actions">
+        <button value="cancel" id="confirm-cancel">Cancel</button>
+        <button value="confirm" id="confirm-accept" class="danger"></button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="renderer.mjs"></script>
+</body>
+</html>

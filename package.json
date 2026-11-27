@@ -1,0 +1,32 @@
+{
+  "name": "emux",
+  "version": "1.0.0",
+  "description": "Parallel terminal workspaces with agent attention alerts",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev --remote-debugging-port=9333",
+    "test": "node --test test/",
+    "package": "node scripts/package.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "playwright": "^1.65.1",
+    "rcedit": "^4.0.1"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-webgl": "^0.19.0",
+    "@xterm/xterm": "^6.0.0",
+    "node-pty": "^1.1.0"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true,
+    "node-pty@1.1.0": true
+  },
+  "productName": "emux"
+}
