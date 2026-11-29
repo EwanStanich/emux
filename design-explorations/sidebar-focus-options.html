@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidebar Focus Options</title>
+<style>
+:root {
+  --background: #111318; --sidebar: #181b22; --border: #2a2f3a; --text: #d6dae3; --muted: #8a92a3;
+  --active: #262b36; --hover: #1f232c; --focus: #4c8dff; --attention: #D97757; --needs-input: #e5484d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b0c10; color: var(--text); font: 13px/1.35 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; padding: 28px 16px 60px; }
+header { max-width: 1180px; margin: 0 auto 24px; }
+h1 { font-size: 20px; margin: 0 0 6px; font-weight: 600; }
+header p { margin: 0; color: var(--muted); max-width: 70ch; }
+.grid { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 22px; }
+.option { background: #14161c; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.option-head { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.option-head h2 { margin: 0 0 3px; font-size: 14px; font-weight: 600; }
+.option-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.app { display: flex; height: 380px; }
+.sidebar { width: 220px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--border); padding: 8px 6px; overflow: hidden; }
+.panes { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+.term { background: var(--background); outline: 2px solid transparent; outline-offset: -2px; padding: 8px; font: 11px ui-monospace, Menlo, monospace; color: var(--muted); }
+.term.focused { outline-color: var(--focus); color: var(--text); }
+.term:first-child { grid-row: span 2; }
+
+/* Base sidebar, as emux draws it today */
+.group { border: 2px solid transparent; border-radius: 7px; margin-bottom: 6px; }
+.group-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-weight: 600; }
+.list { list-style: none; margin: 0; padding: 0 6px 6px 12px; display: flex; flex-direction: column; gap: 4px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 2px solid transparent; border-radius: 5px; color: var(--muted); position: relative; }
+.row.has-colour { color: var(--text); background: color-mix(in srgb, var(--dot) 10%, transparent); }
+.row.input { border-color: var(--needs-input); }
+.row.input .label { color: var(--needs-input); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; border: 1px solid var(--muted); background: var(--dot, transparent); }
+.has-colour .dot { border-color: var(--dot); }
+.row.working .dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot, var(--focus)) 40%, transparent); }
+.row.input .dot { background: var(--needs-input); border-color: var(--needs-input); }
+.label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Base: A. Quiet the rest, used by every option */
+.q .group.active { background: var(--active); }
+.q .group:not(.active) .group-row { color: var(--muted); font-weight: 500; }
+.q .group:not(.active) .list { opacity: .5; }
+.q .group.active .row:not(.focused) { opacity: .62; }
+.q .group.active .row.focused { color: #fff; background: color-mix(in srgb, var(--dot, #ffffff) 22%, transparent); }
+.q .group.active .row.focused .label { font-weight: 600; }
+
+/* A1: Blue edge bar */
+.a1 .group.active .row.focused { box-shadow: inset 3px 0 0 var(--focus); border-radius: 2px 5px 5px 2px; }
+
+/* A2: Bar on the sidebar edge, next to the terminal */
+.a2 .group.active .row.focused::after { content: ""; position: absolute; right: -14px; top: -2px; bottom: -2px; width: 3px; border-radius: 2px; background: var(--focus); }
+
+/* A3: Raised chip */
+.a3 .group.active .row.focused { background: color-mix(in srgb, var(--dot, #ffffff) 16%, #2f3542); box-shadow: 0 1px 0 rgb(255 255 255 / .06) inset, 0 4px 10px -4px rgb(0 0 0 / .7); }
+
+/* A4: Other tabs fold to one line */
+.a4 .group:not(.active) .list { display: none; }
+.a4 .group:not(.active) .group-row::after { content: attr(data-count); margin-left: auto; font-weight: 400; font-size: 11px; color: var(--muted); }
+.a4 .group:not(.active) .group-row .alert { margin-left: 6px; }
+.a4 .group:not(.active) .group-row { padding: 6px 10px; }
+
+/* A5: Blue tab name and blue pane text */
+.a5 .group.active .group-row { color: var(--focus); }
+.a5 .group.active .row.focused .label { color: #fff; }
+.a5 .group.active .row.focused .dot { box-shadow: 0 0 0 2px #181b22, 0 0 0 3.5px var(--focus); }
+.a6 .group.active .row.focused { border-color: var(--focus); }
+.a7 .group.active .row.focused { border-color: transparent; box-shadow: 0 0 0 1px var(--focus); }
+.alert { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--needs-input); }
+.a4 .alert { display: inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sidebar focus options</h1>
+  <p>Quiet the rest is kept in all of these. Each mock has the same three tabs. CheckMate is the open tab and Showcase is the pane you are in, shown with the blue window border on the right. The emux and Home tabs also remember a pane, but they are not open, so they must not look selected. AI Youtube is working and Notes needs input, so you can see how each option looks next to those states.</p>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+const tabs = [
+  { name: 'CheckMate', active: true, panes: [
+    { name: '1.4.3', colour: '#3fb950', working: true },
+    { name: 'Showcase', colour: '#d29922', focused: true },
+    { name: 'Docs' },
+  ] },
+  { name: 'emux', panes: [
+    { name: 'Emux', colour: '#4c8dff', focused: true },
+    { name: 'Tests' },
+  ] },
+  { name: 'Home', panes: [
+    { name: 'AI Youtube', colour: '#a371f7', working: true, focused: true },
+    { name: 'Notes', input: true },
+  ] },
+];
+const options = [
+  ['q', 'A. Quiet the rest', 'The base for every option below. Other tabs and panes fade. Only the pane you are in is bright and bold.'],
+  ['q a1', 'A1. Blue edge bar', 'Adds a thin blue bar on the left of the pane you are in, in the same blue as the window border.'],
+  ['q a2', 'A2. Bar against the terminal', 'Adds a blue bar on the sidebar edge, level with your pane, so it reads as joined to the blue window border.'],
+  ['q a3', 'A3. Raised chip', 'Your pane sits on a solid, lifted chip with a soft shadow. No new colour.'],
+  ['q a4', 'A4. Other tabs fold away', 'Tabs you are not in fold to one line with a pane count, so the open tab and your pane stand alone. A red dot shows when a folded tab needs input.'],
+  ['q a6', 'A6. Blue border, 2px', 'A blue border around your pane row, the same width and blue as the window border.'],
+  ['q a7', 'A7. Blue border, 1px', 'The same idea with a thinner line.'],
+  ['q a5', 'A5. Blue tab name and ring', 'The open tab name turns blue, and the dot of your pane gets a blue ring.'],
+];
+const row = p => `<li class="row${p.colour ? ' has-colour' : ''}${p.focused ? ' focused' : ''}${p.working ? ' working' : ''}${p.input ? ' input' : ''}"${p.colour ? ` style="--dot:${p.colour}"` : ''}><span class="dot"></span><span class="label">${p.name}</span></li>`;
+const group = t => `<div class="group${t.active ? ' active' : ''}"><div class="group-row" data-count="${t.panes.length} panes">${t.name}${t.panes.some(p => p.input) ? '<span class="alert"></span>' : ''}</div><ul class="list">${t.panes.map(row).join('')}</ul></div>`;
+const terms = `<div class="term">1.4.3<br>$ claude</div><div class="term focused">Showcase<br>$ claude</div><div class="term">Docs<br>$</div>`;
+document.getElementById('grid').innerHTML = options.map(([cls, title, text]) => `
+  <section class="option ${cls}">
+    <div class="option-head"><h2>${title}</h2><p>${text}</p></div>
+    <div class="app"><nav class="sidebar">${tabs.map(group).join('')}</nav><div class="panes">${terms}</div></div>
+  </section>`).join('');
+</script>
+</body>
+</html>

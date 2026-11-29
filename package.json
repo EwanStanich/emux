@@ -4,6 +4,7 @@
   "description": "Parallel terminal workspaces with agent attention alerts",
   "main": "src/main.js",
   "scripts": {
+    "postinstall": "node scripts/fix-pty-permissions.js",
     "start": "electron .",
     "dev": "electron . --dev --remote-debugging-port=9333",
     "test": "node --test test/",

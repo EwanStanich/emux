@@ -11,6 +11,7 @@ const { isDeliberateClaudeExit } = require('./claudeSessionEnd');
 const { watchForCodeChanges } = require('./codeChangeWatcher');
 const { PaneActivity, attentionKindFor } = require('./paneActivity');
 const { watchTranscriptTitles } = require('./transcriptTitles');
+const { withoutInheritedSessionVariables } = require('./inheritedEnvironment');
 
 const notifyToken = process.env.EMUX_NOTIFY_TOKEN || crypto.randomUUID();
 const requestedNotifyPort = Number(process.env.EMUX_NOTIFY_PORT || 0);
@@ -30,6 +31,7 @@ const isMac = process.platform === 'darwin';
 const shellExecutable = process.env.EMUX_SHELL || (isWindows ? 'powershell.exe' : process.env.SHELL || '/bin/zsh');
 const powerShellIntegrationPath = path.join(__dirname, 'shell', 'powershell-integration.ps1');
 const zshIntegrationFolder = path.join(__dirname, 'shell', 'zsh');
+const cleanParentEnvironment = withoutInheritedSessionVariables(process.env, zshIntegrationFolder);
 const macTrafficLightPosition = { x: 12, y: 10 };
 const ptyOutputFlushDelayMs = 4;
 const codeChangeQuietPeriodMs = 300;
@@ -55,7 +57,7 @@ function shellLaunch() {
     return { shellArguments: ['-NoExit', '-Command', `. '${powerShellIntegrationPath}'`], shellEnvironment: {} };
   }
   if (shellName === 'zsh') {
-    return { shellArguments: ['-l'], shellEnvironment: { ZDOTDIR: zshIntegrationFolder, EMUX_USER_ZDOTDIR: process.env.ZDOTDIR || os.homedir() } };
+    return { shellArguments: ['-l'], shellEnvironment: { ZDOTDIR: zshIntegrationFolder, EMUX_USER_ZDOTDIR: cleanParentEnvironment.ZDOTDIR || os.homedir() } };
   }
   return { shellArguments: isWindows ? [] : ['-l'], shellEnvironment: {} };
 }
@@ -68,7 +70,7 @@ function spawnPty(paneId, cwd, cols, rows) {
     cols,
     rows,
     cwd: existingDirectoryOrHome(cwd),
-    env: { ...process.env, ...shellEnvironment, EMUX_PANE_ID: paneId, EMUX_PORT: String(notifyPort), EMUX_TOKEN: notifyToken },
+    env: { ...cleanParentEnvironment, ...shellEnvironment, EMUX_PANE_ID: paneId, EMUX_PORT: String(notifyPort), EMUX_TOKEN: notifyToken },
   });
   terminalProcess.onData(output => ptyOutputBatcher.add(paneId, output));
   terminalProcess.onExit(() => {
@@ -87,7 +89,20 @@ function isTranscriptPath(candidatePath) {
 function followPaneTranscript(paneId, transcriptPath) {
   if (transcriptFollowersByPaneId.get(paneId)?.transcriptPath === transcriptPath) return;
   stopFollowingPaneTranscript(paneId);
-  const stopWatching = watchTranscriptTitles(transcriptPath, title => sendToRenderer('pane:renamed', paneId, title));
+  paneActivity.clearBackgroundTasks(paneId);
+  const stopWatching = watchTranscriptTitles(
+    transcriptPath,
+    title => sendToRenderer('pane:renamed', paneId, title),
+    ({ started, ended }) => {
+      let isPaneStillWorking;
+      for (const taskId of started) isPaneStillWorking = paneActivity.record({ paneId, kind: 'backgroundTaskStart', taskId });
+      for (const taskId of ended) isPaneStillWorking = paneActivity.record({ paneId, kind: 'backgroundTaskEnd', taskId });
+      sendToRenderer('pane:working', paneId, isPaneStillWorking);
+    },
+    () => {
+      if (paneActivity.resumeReply(paneId)) sendToRenderer('pane:working', paneId, true);
+    },
+  );
   transcriptFollowersByPaneId.set(paneId, { transcriptPath, stopWatching });
 }
 

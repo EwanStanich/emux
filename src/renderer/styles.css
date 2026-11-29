@@ -115,10 +115,17 @@ svg.icon { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-w
 }
 
 .pane-row:hover { background: var(--hover); }
-.pane-row.focused { color: var(--text); background: var(--background); }
 .pane-row.has-colour { color: var(--text); background: color-mix(in srgb, var(--dot-color) 10%, transparent); }
 .pane-row.has-colour:hover { background: color-mix(in srgb, var(--dot-color) 16%, transparent); }
-.pane-row.has-colour.focused { background: color-mix(in srgb, var(--dot-color) 18%, var(--background)); }
+/* Quiet the rest: tabs you are not in, and the other panes of the open tab, fade back.
+   Rows that need attention keep full strength. */
+.workspace-group:not(.active) .workspace-title { color: var(--muted); font-weight: 500; }
+.workspace-group:not(.active) .pane-row:not(.attention-finished, .attention-input) { opacity: 0.5; }
+.workspace-group.active .pane-row:not(.focused, .attention-finished, .attention-input) { opacity: 0.62; }
+/* The pane you are in: bright, bold, and outlined in the blue of its window border. */
+.workspace-group.active .pane-row.focused { color: var(--text); background: color-mix(in srgb, var(--dot-color, var(--text)) 22%, transparent); }
+.workspace-group.active .pane-row.focused .pane-label { font-weight: 600; }
+.workspace-group.active .pane-row.focused:not(.attention-finished, .attention-input) { border-color: var(--focus); }
 .pane-row.attention-finished { border-color: var(--attention); }
 .pane-row.attention-input { border-color: var(--needs-input); animation: sidebar-input-pulse 2.4s ease-in-out infinite; }
 .attention-finished { --notice-color: var(--attention); }

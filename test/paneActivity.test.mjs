@@ -50,3 +50,42 @@ test('ReplyThatLeavesSubagentsRunningRaisesNoAlert', () => {
   const isPaneStillWorking = activity.record({ paneId: 'p1', kind: 'finished' });
   assert.equal(attentionKindFor({ kind: 'finished' }, isPaneStillWorking), null);
 });
+
+test('PaneKeepsWorkingWhileBackgroundTaskRunsAfterReplyEnds', () => {
+  const activity = new PaneActivity();
+  activity.record({ paneId: 'p1', kind: 'working' });
+  activity.record({ paneId: 'p1', kind: 'backgroundTaskStart', taskId: 'k1' });
+  const finishedNotice = { paneId: 'p1', kind: 'finished' };
+  const isStillWorking = activity.record(finishedNotice);
+  assert.equal(isStillWorking, true);
+  assert.equal(attentionKindFor(finishedNotice, isStillWorking), null);
+  assert.equal(activity.record({ paneId: 'p1', kind: 'backgroundTaskEnd', taskId: 'k1' }), false);
+});
+
+test('FollowingAnotherTranscriptClearsBackgroundTasksButNotSubagents', () => {
+  const activity = new PaneActivity();
+  activity.record({ paneId: 'p1', kind: 'backgroundTaskStart', taskId: 'k1' });
+  activity.clearBackgroundTasks('p1');
+  assert.equal(activity.record({ paneId: 'p1', kind: 'finished' }), false);
+  activity.record({ paneId: 'p1', kind: 'subagentStart', agentId: 'a1' });
+  activity.clearBackgroundTasks('p1');
+  assert.equal(activity.record({ paneId: 'p1', kind: 'finished' }), true);
+});
+
+test('ReplyPausedForInputResumesOnTranscriptActivity', () => {
+  const activity = new PaneActivity();
+  activity.record({ paneId: 'p', kind: 'working' });
+  assert.equal(activity.record({ paneId: 'p', kind: 'input' }), false);
+  assert.equal(activity.resumeReply('p'), true);
+  assert.equal(activity.record({ paneId: 'p', kind: 'subagentStart', agentId: 'x' }), true);
+});
+
+test('FinishedReplyDoesNotResumeOnTranscriptActivity', () => {
+  const activity = new PaneActivity();
+  activity.record({ paneId: 'p', kind: 'working' });
+  activity.record({ paneId: 'p', kind: 'input' });
+  activity.record({ paneId: 'p', kind: 'finished' });
+  assert.equal(activity.resumeReply('p'), false);
+  activity.record({ paneId: 'q', kind: 'input' });
+  assert.equal(activity.resumeReply('q'), false);
+});

@@ -1,9 +1,12 @@
 const fs = require('node:fs');
 const { StringDecoder } = require('node:string_decoder');
+const { BackgroundTaskReader } = require('./transcriptBackgroundTasks');
 
 const customTitleMarker = '"custom-title"';
 const transcriptPollIntervalMs = 1000;
 const existingTranscriptTailBytes = 512 * 1024;
+// Claude writes these while a reply runs: its own messages and tool results (such as an answered question).
+const replyActivityPattern = /"type":"(assistant|tool_result)"/;
 
 function customTitleFromLine(line) {
   if (!line.includes(customTitleMarker)) return null;
@@ -55,7 +58,11 @@ function readBytes(filePath, startByte, endByte) {
   }
 }
 
-function watchTranscriptTitles(transcriptPath, onNewTitle) {
+// onReplyActivity() is called when Claude writes a message or tool result.
+// onBackgroundTasks({ started, ended }) gets MCP tasks moved to the background after watching began.
+// Tasks already in the transcript are skipped: they may belong to an earlier, ended Claude process.
+function watchTranscriptTitles(transcriptPath, onNewTitle, onBackgroundTasks = () => {}, onReplyActivity = () => {}) {
+  const backgroundTaskReader = new BackgroundTaskReader();
   const existingSizeBytes = fs.existsSync(transcriptPath) ? fs.statSync(transcriptPath).size : 0;
   const tailStartByte = Math.max(0, existingSizeBytes - existingTranscriptTailBytes);
   const reader = new TranscriptTitleReader(existingSizeBytes ? readBytes(transcriptPath, tailStartByte, existingSizeBytes).toString('utf8') : '');
@@ -67,6 +74,9 @@ function watchTranscriptTitles(transcriptPath, onNewTitle) {
     readOffsetBytes = current.size;
     const newTitle = reader.read(appendedText);
     if (newTitle) onNewTitle(newTitle);
+    const taskChanges = backgroundTaskReader.read(appendedText);
+    if (taskChanges.started.length || taskChanges.ended.length) onBackgroundTasks(taskChanges);
+    if (replyActivityPattern.test(appendedText)) onReplyActivity();
   };
   if (reader.savedTitle) onNewTitle(reader.savedTitle);
   fs.watchFile(transcriptPath, { interval: transcriptPollIntervalMs }, readAppendedTitles);

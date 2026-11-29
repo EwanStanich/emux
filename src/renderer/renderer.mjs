@@ -594,7 +594,7 @@ const shortcutActions = {
   'Ctrl+Shift+KeyW': () => closePaneRemembering(focusedPaneOf(activeWorkspace()).id),
   'Ctrl+PageDown': () => cycleWorkspace(1),
   'Ctrl+PageUp': () => cycleWorkspace(-1),
-  'Ctrl+Enter': () => jumpToNextAttention(),
+  [emux.platform === 'darwin' ? 'Meta+Enter' : 'Ctrl+Enter']: () => jumpToNextAttention(),
   'Ctrl+Shift+KeyB': () => toggleSidebar(),
   'Ctrl+Comma': () => settingsDialog.openSettings(),
   'Ctrl+Tab': () => cyclePane(1),
@@ -604,7 +604,7 @@ const shortcutActions = {
 };
 
 function shortcutName(event) {
-  return `${event.ctrlKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${event.altKey ? 'Alt+' : ''}${event.code}`;
+  return `${event.metaKey ? 'Meta+' : ''}${event.ctrlKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${event.altKey ? 'Alt+' : ''}${event.code}`;
 }
 
 window.addEventListener('keydown', event => {
