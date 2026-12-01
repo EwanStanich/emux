@@ -12,6 +12,7 @@ const { watchForCodeChanges } = require('./codeChangeWatcher');
 const { PaneActivity, attentionKindFor } = require('./paneActivity');
 const { watchTranscriptTitles } = require('./transcriptTitles');
 const { withoutInheritedSessionVariables } = require('./inheritedEnvironment');
+const { startPendingWindowsUpdate } = require('./pendingWindowsUpdate');
 
 const notifyToken = process.env.EMUX_NOTIFY_TOKEN || crypto.randomUUID();
 const requestedNotifyPort = Number(process.env.EMUX_NOTIFY_PORT || 0);
@@ -243,6 +244,10 @@ function keepStartMenuShortcutCurrent() {
 }
 
 app.whenReady().then(async () => {
+  if (app.isPackaged && isWindows && startPendingWindowsUpdate(process.execPath)) {
+    app.exit(0);
+    return;
+  }
   Menu.setApplicationMenu(isMac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
   if (isMac) app.dock.setIcon(path.join(__dirname, '..', 'assets', `${appIconFileStem}.png`));
   if (app.isPackaged && isWindows) keepStartMenuShortcutCurrent();

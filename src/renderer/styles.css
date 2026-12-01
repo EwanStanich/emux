@@ -81,6 +81,19 @@ svg.icon { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-w
   margin-bottom: 6px;
 }
 
+.workspace-group { position: relative; }
+.workspace-group.is-dragging { position: fixed; z-index: 20; pointer-events: none; margin: 0; background: var(--active); box-shadow: 0 8px 24px -6px rgb(0 0 0 / 0.6); opacity: 0.95; }
+.workspace-placeholder { list-style: none; margin-bottom: 6px; border: 2px dashed var(--muted); border-radius: 7px; box-sizing: border-box; }
+.tab-drag-handle {
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
+  border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: grab; opacity: 0; touch-action: none;
+}
+.tab-drag-handle svg.icon { fill: currentColor; }
+.workspace-group:hover .tab-drag-handle, .tab-drag-handle:focus-visible { opacity: 1; }
+.tab-drag-handle:hover { background: var(--hover); color: var(--text); }
+.workspace-group.is-dragging .tab-drag-handle { opacity: 1; cursor: grabbing; }
+.sidebar-collapsed .tab-drag-handle { display: none; }
+.workspace-group:hover .workspace-title { padding-right: 22px; }
 .workspace-group.active { background: var(--active); }
 .workspace-group.attention-finished { border-color: var(--attention); }
 .workspace-group.attention-input { border-color: var(--needs-input); animation: sidebar-input-pulse 2.4s ease-in-out infinite; }

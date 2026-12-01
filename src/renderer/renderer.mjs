@@ -7,6 +7,7 @@ import { panesWithClaudeChats } from './claudeResume.mjs';
 import { startUsagePanel } from './usagePanel.mjs';
 import { paletteColours, addCustomColour, removeCustomColour, isDefaultColour, customColoursFromSettings } from './colourPalette.mjs';
 import { nextPaneNeedingAttention } from './attention.mjs';
+import { moveTab } from './tabOrder.mjs';
 import { themeOrDefault, applyChromeTheme } from './themes.mjs';
 
 const emux = window.emux;
@@ -294,14 +295,16 @@ function applyClaudeRename(paneId, newName) {
   const workspace = workspaceOfPane(paneId);
   if (!workspace) return;
   if (listPanes(workspace.root).length === 1) workspace.name = undefined;
-  if (!newName) showPaneAsOpen(paneId);
-  updatePane(paneId, pane => { pane.name = newName ?? undefined; });
+  updatePane(paneId, pane => {
+    pane.name = newName ?? undefined;
+    if (!newName) resetPaneToOpen(pane);
+  });
 }
 
-function showPaneAsOpen(paneId) {
-  const paneTerminal = terminalsByPaneId.get(paneId);
-  if (paneTerminal) paneTerminal.title = exitedPaneTitle;
-}
+function resetPaneToOpen(pane) {
+  pane.color = undefined;
+  const paneTerminal = terminalsByPaneId.get(pane.id);
+  if (paneTerminal) paneTerminal.title = exitedPaneTitle;}
 
 function updatePane(paneId, change) {
   change(findPane(workspaceOfPane(paneId).root, paneId));
@@ -318,6 +321,11 @@ const sidebarHandlers = {
   colorPane: (paneId, color) => updatePane(paneId, pane => { pane.color = color ?? undefined; }),
   closePane: paneId => closePaneRemembering(paneId),
   closeWorkspace: workspaceId => closeWorkspaceAfterConfirming(state.workspaces.find(workspace => workspace.id === workspaceId)),
+  moveWorkspace: (workspaceId, toIndex) => {
+    moveTab(state.workspaces, state.workspaces.findIndex(workspace => workspace.id === workspaceId), toIndex);
+    renderSidebar();
+    scheduleSessionSave();
+  },
   palette: {
     colours: () => paletteColours(customColoursFromSettings(settingsDialog.settings)),
     isRemovable: colour => !isDefaultColour(colour),
@@ -663,7 +671,7 @@ emux.onClaudeSessionEnded((paneId, endedSessionId) => {
     if (pane.claudeSessionId !== endedSessionId) return;
     pane.claudeSessionId = undefined;
     pane.name = undefined;
-    showPaneAsOpen(paneId);
+    resetPaneToOpen(pane);
   });
 });
 

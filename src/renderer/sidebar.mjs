@@ -11,7 +11,10 @@ contextMenuElement.hidden = true;
 document.body.append(contextMenuElement);
 
 const doubleClickWindowMs = 400;
+const mainMouseButton = 0;
+const tabShuffleDurationMs = 150;
 let isRenaming = false;
+let isDraggingTab = false;
 let lastClick = { itemKey: null, timeMs: 0 };
 
 function isSecondClickOn(itemKey) {
@@ -69,6 +72,7 @@ const iconPaths = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   add: '<path d="M12 5v14M5 12h14"/>',
   noColour: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5L17.5 6.5"/>',
+  grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
 };
 
 function icon(iconName) {
@@ -248,6 +252,68 @@ function renderPaneRow(paneRow, handlers) {
   return row;
 }
 
+function shuffleOtherTabs(listElement, draggedGroup, moveTabsInDom) {
+  const otherGroups = [...listElement.children].filter(child => child !== draggedGroup && child.classList.contains('workspace-group'));
+  const topsBefore = new Map(otherGroups.map(group => [group, group.getBoundingClientRect().top]));
+  moveTabsInDom();
+  for (const group of otherGroups) {
+    const shiftPx = topsBefore.get(group) - group.getBoundingClientRect().top;
+    if (shiftPx) group.animate([{ transform: `translateY(${shiftPx}px)` }, { transform: 'translateY(0)' }], { duration: tabShuffleDurationMs, easing: 'ease-out' });
+  }
+}
+
+function placeholderSlotBefore(listElement, draggedGroup, pointerY) {
+  const otherGroups = [...listElement.children].filter(child => child !== draggedGroup && child.classList.contains('workspace-group'));
+  return otherGroups.find(group => {
+    const groupRect = group.getBoundingClientRect();
+    return pointerY < groupRect.top + groupRect.height / 2;
+  }) ?? null;
+}
+
+function startTabDrag(pressEvent, group, workspaceId, handlers) {
+  if (pressEvent.button !== mainMouseButton) return;
+  pressEvent.preventDefault();
+  pressEvent.stopPropagation();
+  const listElement = group.parentElement;
+  const groupRect = group.getBoundingClientRect();
+  const grabOffsetY = pressEvent.clientY - groupRect.top;
+  const placeholder = element('li', 'workspace-placeholder');
+  placeholder.style.height = `${groupRect.height}px`;
+  group.before(placeholder);
+  group.classList.add('is-dragging');
+  Object.assign(group.style, { left: `${groupRect.left}px`, top: `${groupRect.top}px`, width: `${groupRect.width}px` });
+  isDraggingTab = true;
+  hideContextMenu();
+  const handle = pressEvent.currentTarget;
+  handle.setPointerCapture(pressEvent.pointerId);
+  const followPointer = moveEvent => {
+    group.style.top = `${moveEvent.clientY - grabOffsetY}px`;
+    const slotBefore = placeholderSlotBefore(listElement, group, moveEvent.clientY);
+    if (tabAfter(placeholder, group) === slotBefore) return;
+    shuffleOtherTabs(listElement, group, () => (slotBefore ? slotBefore.before(placeholder) : listElement.append(placeholder)));
+  };
+  const dropTab = () => {
+    handle.removeEventListener('pointermove', followPointer);
+    handle.removeEventListener('pointerup', dropTab);
+    handle.removeEventListener('pointercancel', dropTab);
+    const dropIndex = [...listElement.children].filter(child => child !== group).indexOf(placeholder);
+    placeholder.replaceWith(group);
+    group.classList.remove('is-dragging');
+    Object.assign(group.style, { left: '', top: '', width: '' });
+    isDraggingTab = false;
+    handlers.moveWorkspace(workspaceId, dropIndex);
+  };
+  handle.addEventListener('pointermove', followPointer);
+  handle.addEventListener('pointerup', dropTab);
+  handle.addEventListener('pointercancel', dropTab);
+}
+
+function tabAfter(placeholder, draggedGroup) {
+  let nextTab = placeholder.nextElementSibling;
+  if (nextTab === draggedGroup) nextTab = nextTab.nextElementSibling;
+  return nextTab;
+}
+
 function renderWorkspaceGroup(workspaceRow, index, handlers) {
   const group = element('li', 'workspace-group');
   group.classList.toggle('active', workspaceRow.isActive);
@@ -259,7 +325,13 @@ function renderWorkspaceGroup(workspaceRow, index, handlers) {
   header.title = workspaceRow.rootFolder ? `Ctrl+${index + 1}\nRoot folder: ${workspaceRow.rootFolder}` : `Ctrl+${index + 1}`;
   const title = element('div', 'workspace-title', workspaceRow.label);
   title.dataset.initial = workspaceRow.label.charAt(0).toUpperCase();
-  header.append(title);
+  const dragHandle = element('button', 'tab-drag-handle');
+  dragHandle.title = 'Drag to move tab';
+  dragHandle.setAttribute('aria-label', 'Drag to move tab');
+  dragHandle.append(icon('grip'));
+  dragHandle.addEventListener('pointerdown', event => startTabDrag(event, group, workspaceRow.workspaceId, handlers));
+  dragHandle.addEventListener('click', event => event.stopPropagation());
+  header.append(title, dragHandle);
   const startRename = () => beginRename(title, workspaceRow.name, name => handlers.renameWorkspace(workspaceRow.workspaceId, name), handlers.refresh);
   header.onclick = () => {
     if (isSecondClickOn(`workspace:${workspaceRow.workspaceId}`)) startRename();
@@ -285,6 +357,6 @@ function renderWorkspaceGroup(workspaceRow, index, handlers) {
 }
 
 export function renderSidebar(listElement, workspaceRows, handlers) {
-  if (isRenaming) return;
+  if (isRenaming || isDraggingTab) return;
   listElement.replaceChildren(...workspaceRows.map((workspaceRow, index) => renderWorkspaceGroup(workspaceRow, index, handlers)));
 }

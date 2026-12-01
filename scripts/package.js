@@ -5,7 +5,7 @@ const { execFileSync } = require('node:child_process');
 const projectRoot = path.resolve(__dirname, '..');
 const electronDistFolder = path.join(projectRoot, 'node_modules', 'electron', 'dist');
 const appEntries = ['package.json', 'src', 'bin', 'assets'];
-const runtimePackages = ['node-pty', '@xterm/xterm', '@xterm/addon-fit', '@xterm/addon-webgl'];
+const runtimePackages =['node-pty', '@xterm/xterm', '@xterm/addon-fit', '@xterm/addon-webgl'];
 
 function copyAppInto(appFolder) {
   for (const entry of appEntries) {
@@ -16,8 +16,14 @@ function copyAppInto(appFolder) {
   }
 }
 
+function installWindowsApp(buildFolder, installedFolder) {
+  if (require('./install-windows-app').tryInstall(buildFolder, installedFolder)) return installedFolder;
+  return `${buildFolder}\nClose and reopen emux. It installs the new version as it opens.`;
+}
+
 function packageForWindows() {
-  const outputFolder = path.join(projectRoot, 'dist', 'emux-win32-x64');
+  const installedFolder = path.join(projectRoot, 'dist', 'emux-win32-x64');
+  const outputFolder = `${installedFolder}-next`;
   const executablePath = path.join(outputFolder, 'emux.exe');
   const rceditPath = path.join(projectRoot, 'node_modules', 'rcedit', 'bin', 'rcedit-x64.exe');
   fs.rmSync(outputFolder, { recursive: true, force: true });
@@ -31,7 +37,7 @@ function packageForWindows() {
     '--set-version-string', 'ProductName', 'emux',
     '--set-version-string', 'FileDescription', 'emux',
   ]);
-  return outputFolder;
+  return installWindowsApp(outputFolder, installedFolder);
 }
 
 function renameMacBundle(infoPlistPath) {
