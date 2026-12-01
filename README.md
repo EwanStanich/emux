@@ -12,4 +12,4 @@ Run it again after moving this folder.
 
 - `npm run dev`: run from source, restarting on code changes.
 - `npm test`: run the unit tests.
-- `npm run package`: build `dist/emux-win32-x64/emux.exe` on Windows or `dist/emux-darwin-<arch>/emux.app` on macOS. Close emux first.
+- `npm run package`: build `dist/emux-win32-x64/emux.exe` on Windows or `dist/emux-darwin-<arch>/emux.app` on macOS. It can run from inside emux: the new version installs when emux is next closed and reopened.
