@@ -1,3 +1,4 @@
+HISTFILE="$EMUX_USER_ZDOTDIR/.zsh_history"
 emux_zdotdir=$ZDOTDIR
 ZDOTDIR=$EMUX_USER_ZDOTDIR
 [[ -f "$ZDOTDIR/.zshrc" ]] && source "$ZDOTDIR/.zshrc"
